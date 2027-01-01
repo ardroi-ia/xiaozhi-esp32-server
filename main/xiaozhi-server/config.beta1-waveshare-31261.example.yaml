@@ -1,0 +1,108 @@
+# Beta 1 loopback overlay for Waveshare ESP32-S3-Touch-AMOLED-1.75 (SKU 31261)
+# Target firmware: official Xiaozhi v2.6.1, unmodified.
+# Copy to data/.config.yaml on the lab server. Do not commit data/.config.yaml.
+# Keys stay empty here. Providers read api_key from YAML, not from env vars.
+# Before T6, put each secret in the matching api_key field of gitignored
+# data/.config.yaml. Never commit or print those values.
+#
+#   cp config.beta1-waveshare-31261.example.yaml data/.config.yaml
+#
+# This file is the CI / local-lab profile: bind 127.0.0.1.
+# For the board on the home LAN, use config.beta1-waveshare-31261.lan.example.yaml
+# and replace the placeholder LAN IP. Do not leave the process on 127.0.0.1 if
+# the board must reach it.
+#
+# ASR selected by Armando: GroqASR / whisper-large-v3-turbo / language es.
+# OpenaiASR remains a documented alternative and is not selected.
+# This overlay does not select FunASR, local Whisper, EdgeTTS, or other heavy local models.
+# LLM model_name stays empty until it is filled locally before T6.
+
+server:
+  # Loopback only. CI and local protocol tests use this profile.
+  ip: 127.0.0.1
+  port: 8000
+  http_port: 8003
+  websocket: ws://127.0.0.1:8000/xiaozhi/v1/
+  vision_explain: http://127.0.0.1:8003/mcp/vision/explain
+  timezone_offset: -6
+  auth:
+    enabled: false
+    allowed_devices: []
+  mqtt_gateway: null
+  mqtt_signature_key: null
+
+log:
+  log_level: INFO
+  log_dir: tmp
+  log_file: server.log
+  data_dir: data
+
+enable_greeting: false
+enable_wakeup_words_response_cache: false
+enable_stop_tts_notify: false
+mcp_endpoint: ""
+
+prompt: |
+  Eres un asistente de voz local. Responde siempre en español, con frases cortas y claras.
+  No inventes datos. Si no sabes algo, dilo.
+
+selected_module:
+  VAD: SileroVAD
+  ASR: GroqASR
+  LLM: OpenAILLM
+  TTS: OpenAITTS
+  Memory: nomem
+  Intent: nointent
+  VLLM: ChatGLMVLLM
+
+ASR:
+  GroqASR:
+    type: openai
+    # Before T6, put the Groq secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read GROQ_API_KEY.
+    api_key: ""
+    base_url: https://api.groq.com/openai/v1/audio/transcriptions
+    model_name: whisper-large-v3-turbo
+    language: es
+    output_dir: tmp/
+  OpenaiASR:
+    type: openai
+    # Documented alternative. Not selected. If used, put the OpenAI secret in
+    # this api_key field of data/.config.yaml. This provider does not read env vars.
+    api_key: ""
+    base_url: https://api.openai.com/v1/audio/transcriptions
+    model_name: gpt-transcribe
+    languages: ["es"]
+    output_dir: tmp/
+
+LLM:
+  OpenAILLM:
+    type: openai
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read OPENAI_API_KEY.
+    api_key: ""
+    base_url: https://api.openai.com/v1
+    # Leave empty. Fill a current chat model locally before T6. Do not bill from this PR.
+    model_name: ""
+    temperature: 0.4
+    max_tokens: 300
+
+TTS:
+  OpenAITTS:
+    type: openai
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read OPENAI_API_KEY.
+    api_key: ""
+    api_url: https://api.openai.com/v1/audio/speech
+    model: tts-1
+    voice: alloy
+    format: wav
+    output_dir: tmp/
+
+Intent:
+  nointent:
+    type: nointent
+
+Memory:
+  nomem:
+    type: nomem

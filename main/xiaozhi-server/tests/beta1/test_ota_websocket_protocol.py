@@ -171,4 +171,4 @@ async def test_simulated_listen_stt_tts_order_and_close(servers):
     )
     stop_at = next(i for i, e in enumerate(events) if e[0] == "tts" and e[1] == "stop")
     assert stt_at < tts_start_at < sentence_at < stop_at
-    assert close_code in (1000, 1001, None) or close_code is not None
+    assert close_code == 1000

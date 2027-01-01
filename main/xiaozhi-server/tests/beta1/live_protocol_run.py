@@ -113,6 +113,7 @@ async def main() -> int:
                     break
             await ws.close()
             print("WS_CLOSE", ws.close_code)
+            assert ws.close_code == 1000
 
         types = []
         for item in events:

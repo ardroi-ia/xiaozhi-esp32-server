@@ -2,6 +2,8 @@
 # Target firmware: official Xiaozhi v2.6.1, unmodified.
 # Copy to data/.config.yaml only when the board must reach this server on the home LAN.
 # Do not commit data/.config.yaml. Keys stay empty here.
+# Providers read api_key from YAML, not from env vars. Before T6, put each
+# secret in the matching api_key field of gitignored data/.config.yaml.
 #
 #   cp config.beta1-waveshare-31261.lan.example.yaml data/.config.yaml
 #
@@ -56,7 +58,8 @@ selected_module:
 ASR:
   GroqASR:
     type: openai
-    # Set GROQ_API_KEY later on the server. Leave empty in Git.
+    # Before T6, put the Groq secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read GROQ_API_KEY.
     api_key: ""
     base_url: https://api.groq.com/openai/v1/audio/transcriptions
     model_name: whisper-large-v3-turbo
@@ -74,6 +77,7 @@ ASR:
 LLM:
   OpenAILLM:
     type: openai
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
     api_key: ""
     base_url: https://api.openai.com/v1
     # Leave empty. Fill a current chat model locally before T6.
@@ -84,6 +88,7 @@ LLM:
 TTS:
   OpenAITTS:
     type: openai
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
     api_key: ""
     api_url: https://api.openai.com/v1/audio/speech
     model: tts-1

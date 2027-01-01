@@ -1,7 +1,9 @@
 # Beta 1 loopback overlay for Waveshare ESP32-S3-Touch-AMOLED-1.75 (SKU 31261)
 # Target firmware: official Xiaozhi v2.6.1, unmodified.
 # Copy to data/.config.yaml on the lab server. Do not commit data/.config.yaml.
-# Keys stay empty here. Set them later on the server, never in Git.
+# Keys stay empty here. Providers read api_key from YAML, not from env vars.
+# Before T6, put each secret in the matching api_key field of gitignored
+# data/.config.yaml. Never commit or print those values.
 #
 #   cp config.beta1-waveshare-31261.example.yaml data/.config.yaml
 #
@@ -56,7 +58,8 @@ selected_module:
 ASR:
   GroqASR:
     type: openai
-    # Set GROQ_API_KEY later on the server. Leave empty in Git.
+    # Before T6, put the Groq secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read GROQ_API_KEY.
     api_key: ""
     base_url: https://api.groq.com/openai/v1/audio/transcriptions
     model_name: whisper-large-v3-turbo
@@ -64,7 +67,8 @@ ASR:
     output_dir: tmp/
   OpenaiASR:
     type: openai
-    # Documented alternative. Not selected. Set OPENAI_API_KEY later if used.
+    # Documented alternative. Not selected. If used, put the OpenAI secret in
+    # this api_key field of data/.config.yaml. This provider does not read env vars.
     api_key: ""
     base_url: https://api.openai.com/v1/audio/transcriptions
     model_name: gpt-transcribe
@@ -74,7 +78,8 @@ ASR:
 LLM:
   OpenAILLM:
     type: openai
-    # Set OPENAI_API_KEY later on the server. Leave empty in Git.
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read OPENAI_API_KEY.
     api_key: ""
     base_url: https://api.openai.com/v1
     # Leave empty. Fill a current chat model locally before T6. Do not bill from this PR.
@@ -85,7 +90,8 @@ LLM:
 TTS:
   OpenAITTS:
     type: openai
-    # Set OPENAI_API_KEY later on the server. Leave empty in Git.
+    # Before T6, put the OpenAI secret in this api_key field of data/.config.yaml.
+    # Leave empty in Git. This provider does not read OPENAI_API_KEY.
     api_key: ""
     api_url: https://api.openai.com/v1/audio/speech
     model: tts-1

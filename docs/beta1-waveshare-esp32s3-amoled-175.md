@@ -41,7 +41,7 @@ cp config.beta1-waveshare-31261.lan.example.yaml data/.config.yaml
 
 4. Puertos: WebSocket `8000`, HTTP/OTA `8003`. La ruta del repo es `/xiaozhi/v1/`.
 
-5. Las claves **no** van en Git. Antes de T6 se rellenan en el servidor (`GROQ_API_KEY`, y `OPENAI_API_KEY` para LLM/TTS), nunca en estos ejemplos.
+5. Las claves **no** van en Git. Los proveedores de este repo leen `api_key` desde YAML (`config.get("api_key")`); **no** leen variables de entorno como `GROQ_API_KEY` u `OPENAI_API_KEY`. Antes de T6, coloca cada secreto en el campo `api_key` correspondiente del `data/.config.yaml` local (ese archivo está ignorado por Git): `ASR.GroqASR.api_key` para Groq, y `LLM.OpenAILLM.api_key` más `TTS.OpenAITTS.api_key` para OpenAI. No copies esos valores a los ejemplos ni a Git. No los imprimas.
 
 6. ASR seleccionado: **GroqASR**, modelo `whisper-large-v3-turbo`, `language: es`, clave vacía. OpenAI queda como alternativa documentada, no seleccionada. No activar FunASR, Whisper local ni EdgeTTS.
 
@@ -118,7 +118,7 @@ Pendiente T6 / hardware:
 
 - Placa Waveshare SKU 31261 con firmware oficial v2.6.1.
 - Micrófono, Opus real, altavoz, OTA desde el dispositivo.
-- Completar en local `GROQ_API_KEY`, `OPENAI_API_KEY` y `LLM.OpenAILLM.model_name` antes de T6.
+- Completar en local, dentro de `data/.config.yaml`, los campos `api_key` de GroqASR / OpenAILLM / OpenAITTS y `LLM.OpenAILLM.model_name` antes de T6. Esos proveedores no leen variables de entorno.
 - Perfil LAN con la IP real, firewall solo doméstico, sin port-forward.
 
 VAD Silero sigue siendo un modelo local ligero en el overlay de ejecución real. CI lo sustituye por `SimulatedVAD`. No se usa FunASR ni Torch en CI Beta 1.

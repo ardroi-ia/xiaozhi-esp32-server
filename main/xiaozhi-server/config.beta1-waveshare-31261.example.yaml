@@ -1,0 +1,106 @@
+# Beta 1 example overlay for Waveshare ESP32-S3-Touch-AMOLED-1.75 (SKU 31261)
+# Target firmware: official Xiaozhi v2.6.1, unmodified.
+# Copy to data/.config.yaml on the lab server. Do not commit data/.config.yaml.
+# Keys stay empty here. Set them later on the server, never in Git.
+#
+#   cp config.beta1-waveshare-31261.example.yaml data/.config.yaml
+#
+# ASR choice is pending. Do not enable a paid ASR until Armando chooses.
+# This overlay does not select FunASR, local Whisper, EdgeTTS, or other heavy local models.
+
+server:
+  # Loopback only. Do not bind 0.0.0.0 unless a later lab step explicitly needs LAN.
+  ip: 127.0.0.1
+  port: 8000
+  http_port: 8003
+  # Configurable host: replace 127.0.0.1 with the lab LAN address of this server
+  # when the board must reach it. Keep the path /xiaozhi/v1/ (repo contract).
+  websocket: ws://127.0.0.1:8000/xiaozhi/v1/
+  vision_explain: http://127.0.0.1:8003/mcp/vision/explain
+  timezone_offset: -6
+  auth:
+    enabled: false
+    allowed_devices: []
+  mqtt_gateway: null
+  mqtt_signature_key: null
+
+log:
+  log_level: INFO
+  log_dir: tmp
+  log_file: server.log
+  data_dir: data
+
+enable_greeting: false
+enable_wakeup_words_response_cache: false
+enable_stop_tts_notify: false
+mcp_endpoint: ""
+
+prompt: |
+  Eres un asistente de voz local. Responde siempre en español, con frases cortas y claras.
+  No inventes datos. Si no sabes algo, dilo.
+
+selected_module:
+  VAD: SileroVAD
+  # ASR: pending. After Armando chooses, set OpenaiASR or GroqASR. Do not set FunASR.
+  ASR: ASR_PENDING
+  LLM: OpenAILLM
+  TTS: OpenAITTS
+  Memory: nomem
+  Intent: nointent
+  VLLM: ChatGLMVLLM
+
+ASR:
+  ASR_PENDING:
+    type: openai
+    api_key: ""
+    base_url: ""
+    model_name: ""
+    output_dir: tmp/
+    language: es
+  OpenaiASR:
+    type: openai
+    # Set OPENAI_API_KEY later on the server. Leave empty in Git.
+    api_key: ""
+    base_url: https://api.openai.com/v1/audio/transcriptions
+    # Current file transcription model on OpenAI docs (consulted 2027-01-01): gpt-transcribe
+    model_name: gpt-transcribe
+    languages: ["es"]
+    output_dir: tmp/
+  GroqASR:
+    type: openai
+    # Set GROQ_API_KEY later on the server. Leave empty in Git.
+    api_key: ""
+    base_url: https://api.groq.com/openai/v1/audio/transcriptions
+    model_name: whisper-large-v3-turbo
+    language: es
+    output_dir: tmp/
+
+LLM:
+  OpenAILLM:
+    type: openai
+    # Set OPENAI_API_KEY later on the server. Leave empty in Git.
+    api_key: ""
+    base_url: https://api.openai.com/v1
+    # Chat model is not billed by this PR. Fill a current model name later on the server.
+    model_name: ""
+    temperature: 0.4
+    max_tokens: 300
+
+TTS:
+  OpenAITTS:
+    type: openai
+    # Set OPENAI_API_KEY later on the server. Leave empty in Git.
+    api_key: ""
+    api_url: https://api.openai.com/v1/audio/speech
+    model: tts-1
+    voice: alloy
+    format: wav
+    output_dir: tmp/
+
+Intent:
+  nointent:
+    type: nointent
+
+Memory:
+  nomem:
+    type: nomem

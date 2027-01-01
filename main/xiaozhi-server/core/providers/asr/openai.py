@@ -15,7 +15,11 @@ class ASRProvider(AsyncHttpClientMixin, ASRProviderBase):
         self.interface_type = InterfaceType.NON_STREAM
         self.api_key = config.get("api_key")
         self.api_url = config.get("base_url")
-        self.model = config.get("model_name")        
+        self.model = config.get("model_name")
+        # Optional language hints. Groq and older OpenAI models use `language`.
+        # Current OpenAI gpt-transcribe uses `languages` (ISO 639-1, e.g. es).
+        self.language = config.get("language")
+        self.languages = config.get("languages")
         self.output_dir = config.get("output_dir")
         self.delete_audio_file = delete_audio_file
 
@@ -40,6 +44,13 @@ class ASRProvider(AsyncHttpClientMixin, ASRProviderBase):
             data = {
                 "model": self.model
             }
+            if self.languages:
+                langs = self.languages
+                if isinstance(langs, str):
+                    langs = [langs]
+                data["languages[]"] = list(langs)
+            elif self.language:
+                data["language"] = self.language
 
 
             # 读取快照后上传，避免直接传递文件句柄

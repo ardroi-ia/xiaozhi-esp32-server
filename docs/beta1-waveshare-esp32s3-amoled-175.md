@@ -2,13 +2,24 @@
 
 SKU **31261**. Firmware objetivo: **Xiaozhi oficial v2.6.1, sin modificar**.
 
-Este documento describe un overlay de configuración y pruebas de protocolo. **No** es una prueba en placa. **T3 no queda cerrado.** La prueba física T6 sigue pendiente.
+Este documento describe overlays de configuración y pruebas de protocolo. **No** es una prueba en placa. **T3 no queda cerrado.** La prueba física T6 sigue pendiente.
 
 SHA base de `main` usado al escribir esto: `d5099bff97f99ff80b07412e91b73c912b553294`.
 
+## Dos perfiles
+
+| Perfil | Archivo | Bind | Uso |
+| --- | --- | --- | --- |
+| Loopback | `config.beta1-waveshare-31261.example.yaml` | `127.0.0.1` | CI y laboratorio en la misma máquina |
+| LAN | `config.beta1-waveshare-31261.lan.example.yaml` | IP privada de ejemplo `192.168.1.10` | Placa en la red doméstica |
+
+CI sigue en loopback y con dobles simulados. El perfil LAN no se usa en CI.
+
 ## Arranque local (laboratorio)
 
-1. En `main/xiaozhi-server`, crear `data/.config.yaml` a partir del ejemplo (el archivo real no se sube a Git):
+1. En `main/xiaozhi-server`, crear `data/.config.yaml` a partir del perfil que corresponda. El archivo real no se sube a Git.
+
+Loopback (CI / misma máquina):
 
 ```bash
 cd main/xiaozhi-server
@@ -16,19 +27,35 @@ mkdir -p data tmp
 cp config.beta1-waveshare-31261.example.yaml data/.config.yaml
 ```
 
-2. El overlay escucha solo en `127.0.0.1`, WebSocket `8000`, HTTP/OTA `8003`. La URL que OTA entrega es configurable: `server.websocket`. La ruta del repo es `/xiaozhi/v1/`.
+LAN (placa en la red doméstica):
 
-3. Las claves **no** van en Git. Cuando Armando elija proveedor, se rellenan después en el servidor (`OPENAI_API_KEY`, `GROQ_API_KEY` u otras), nunca en este ejemplo.
+```bash
+cd main/xiaozhi-server
+mkdir -p data tmp
+cp config.beta1-waveshare-31261.lan.example.yaml data/.config.yaml
+```
 
-4. ASR queda `ASR_PENDING`. No activar FunASR, Whisper local, EdgeTTS ni un ASR de pago en este paso.
+2. En el perfil LAN, sustituir `192.168.1.10` por la IP o host LAN real del servidor, **en** `server.ip`, `server.websocket` y `server.vision_explain`. El proceso tiene que escuchar en esa interfaz privada. No basta con cambiar solo la URL que anuncia OTA si el proceso sigue en `127.0.0.1`.
 
-5. Arranque del servidor (cuando el laboratorio lo autorice; este PR no despliega nada):
+3. Firewall y router: permitir que la placa alcance TCP `8000` y `8003` de este host **solo desde la red doméstica**. Sin reenvío de puertos. Sin exposición a Internet. No enlazar una interfaz pública.
+
+4. Puertos: WebSocket `8000`, HTTP/OTA `8003`. La ruta del repo es `/xiaozhi/v1/`.
+
+5. Las claves **no** van en Git. Antes de T6 se rellenan en el servidor (`GROQ_API_KEY`, y `OPENAI_API_KEY` para LLM/TTS), nunca en estos ejemplos.
+
+6. ASR seleccionado: **GroqASR**, modelo `whisper-large-v3-turbo`, `language: es`, clave vacía. OpenAI queda como alternativa documentada, no seleccionada. No activar FunASR, Whisper local ni EdgeTTS.
+
+7. `LLM.OpenAILLM.model_name` está vacío a propósito. No se elige ni se prueba un modelo o costo sin autorización. Ese campo y las claves se completan en local antes de ejecutar T6.
+
+8. Arranque del servidor (cuando el laboratorio lo autorice; este PR no despliega nada):
 
 ```bash
 python app.py
 ```
 
-OTA: `POST http://127.0.0.1:8003/xiaozhi/ota/` con cabeceras `device-id` y `client-id`.
+OTA loopback: `POST http://127.0.0.1:8003/xiaozhi/ota/` con cabeceras `device-id` y `client-id`.
+
+OTA LAN: `POST http://<IP-LAN-real>:8003/xiaozhi/ota/`.
 
 ## Contrato OTA y WebSocket (código de este repo)
 
@@ -45,16 +72,16 @@ RES-2026-003 (commit de laboratorio `d5099bff97f99ff80b07412e91b73c912b553294`) 
 
 Diferencias / límites respecto al laboratorio:
 
-- El overlay Beta 1 enlaza `127.0.0.1`, no `0.0.0.0`.
-- CI usa dobles simulados, no FunASR ni EdgeTTS.
+- Loopback para CI; perfil LAN aparte para la placa.
+- CI usa dobles simulados, no Groq real, FunASR ni EdgeTTS.
 - El hello de CI usa PCM para no depender de un firmware real; el firmware de la placa usa Opus. Eso queda para T6.
 - No se afirma compatibilidad física.
 
 ## Comparación ASR (español), consulta 2027-01-01
 
-La elección final queda **pendiente para Armando**. Este PR no activa ninguna opción de pago ni consume cuota.
+Armando eligió **Groq**. Este PR no hace llamadas reales ni consume cuota. OpenAI se conserva como alternativa documentada.
 
-### OpenAI `gpt-transcribe`
+### OpenAI `gpt-transcribe` (alternativa, no seleccionada)
 
 - Español: la guía oficial admite códigos ISO 639-1 como `es`. [fuente]
 - Precio publicado: coste estimado **USD 0.0045 / minuto** de transcripción. [fuente]
@@ -65,7 +92,7 @@ La elección final queda **pendiente para Armando**. Este PR no activa ninguna o
 - Precio: https://developers.openai.com/api/docs/pricing.md
 - Ficha: https://developers.openai.com/api/docs/models/gpt-transcribe
 
-### Groq `whisper-large-v3-turbo`
+### Groq `whisper-large-v3-turbo` (seleccionado)
 
 - Español: modelo multilingüe (99+ idiomas); el parámetro `language` ISO-639-1 mejora precisión. [fuente]
 - Precio publicado: **USD 0.04 / hora**. [fuente]
@@ -81,7 +108,7 @@ Riesgo: ambas APIs envían audio a un tercero, pueden facturar y requieren cuent
 
 ## Qué valida CI y qué queda para T6
 
-CI (dobles simulados, sin red externa, sin claves):
+CI (loopback, dobles simulados, sin red externa, sin claves):
 
 - POST OTA `/xiaozhi/ota/` → JSON con la URL WebSocket configurada.
 - Hello WebSocket.
@@ -91,7 +118,7 @@ Pendiente T6 / hardware:
 
 - Placa Waveshare SKU 31261 con firmware oficial v2.6.1.
 - Micrófono, Opus real, altavoz, OTA desde el dispositivo.
-- ASR/LLM/TTS reales por API, después de que Armando elija ASR y se carguen claves en el servidor.
-- Alcance de red: el overlay usa loopback; la placa necesitará una URL alcanzable en la LAN del laboratorio, sin publicar el servicio a Internet.
+- Completar en local `GROQ_API_KEY`, `OPENAI_API_KEY` y `LLM.OpenAILLM.model_name` antes de T6.
+- Perfil LAN con la IP real, firewall solo doméstico, sin port-forward.
 
 VAD Silero sigue siendo un modelo local ligero en el overlay de ejecución real. CI lo sustituye por `SimulatedVAD`. No se usa FunASR ni Torch en CI Beta 1.
